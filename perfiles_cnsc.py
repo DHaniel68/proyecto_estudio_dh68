@@ -78,6 +78,9 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
 
     [ENUNCIADO]
     Formula la pregunta o afirmación incompleta de forma clara, técnica y sin ambigüedades.
+    [VERIFICACION_INTERNA]
+    Antes de redactar las opciones y la clave, resuelve aquí paso a paso el problema matemático o analiza el fundamento normativo exacto. Verifica todos los cálculos numéricos, signos y unidades dos veces para garantizar que exista una única respuesta 100% exacta.
+
 
     [OPCIONES]
     A) Primera opción
