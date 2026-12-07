@@ -58,8 +58,17 @@ st.divider()
 area = st.selectbox("1. Selecciona el componente a evaluar:", list(PERFILES_EVALUADOR.keys()))
 dificultad = st.radio("2. Nivel de complejidad:", ["Medio (Aplicación en aula)", "Alto (Juicio situacional complejo)"], horizontal=True)
 
+def limpiar_fugas_internas(bloque: str) -> str:
+    """Elimina cualquier rastro de [VERIFICACION_INTERNA] y asteriscos sueltos."""
+    bloque_limpio = re.split(r"\[VERIFICACION_INTERNA\]", bloque, flags=re.IGNORECASE)[0]
+    return bloque_limpio.strip().strip("*").strip()
+
 def parsear_respuesta_ia(texto: str):
-    """Extrae las secciones estructuradas de la respuesta del modelo."""
+    """Extrae las secciones estructuradas ocultando por completo [VERIFICACION_INTERNA]."""
+    # Descartar cualquier contenido previo a [CONTEXTO]
+    if "[CONTEXTO]" in texto:
+        texto = texto[texto.index("[CONTEXTO]"):]
+
     contexto = re.search(r"\[CONTEXTO\](.*?)\[ENUNCIADO\]", texto, re.S)
     enunciado = re.search(r"\[ENUNCIADO\](.*?)\[OPCIONES\]", texto, re.S)
     opciones_raw = re.search(r"\[OPCIONES\](.*?)\[CLAVE\]", texto, re.S)
@@ -72,8 +81,8 @@ def parsear_respuesta_ia(texto: str):
     opciones_lineas = [line.strip() for line in opciones_raw.group(1).strip().split("\n") if line.strip()]
     
     return {
-        "contexto": contexto.group(1).strip(),
-        "enunciado": enunciado.group(1).strip(),
+        "contexto": limpiar_fugas_internas(contexto.group(1)),
+        "enunciado": limpiar_fugas_internas(enunciado.group(1)),
         "opciones": opciones_lineas,
         "clave": clave.group(1).strip().upper(),
         "explicacion": explicacion.group(1).strip()
