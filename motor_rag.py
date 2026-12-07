@@ -31,30 +31,37 @@ PALABRAS_CLAVE_AREA = {
 }
 
 def listar_documentos_disponibles() -> list[str]:
-    """Devuelve la lista de archivos PDF cargados en la carpeta documentos_men."""
+    """Devuelve la lista de archivos PDF, MD y TXT cargados en la carpeta documentos_men."""
     if not os.path.exists(CARPETA_DOCS):
         os.makedirs(CARPETA_DOCS)
         return []
-    return [f for f in os.listdir(CARPETA_DOCS) if f.lower().endswith(".pdf")]
+    return [f for f in os.listdir(CARPETA_DOCS) if f.lower().endswith((".pdf", ".md", ".txt"))]
 
-def extraer_fragmentos_pdf(ruta_pdf: str, tamano_bloque: int = 1200) -> list[str]:
-    """Lee un PDF y lo divide en bloques de texto limpios."""
+def extraer_fragmentos_pdf(ruta_doc: str, tamano_bloque: int = 1200) -> list[str]:
+    """Lee un PDF, MD o TXT y lo divide en bloques de texto limpios."""
     bloques = []
     try:
-        reader = PdfReader(ruta_pdf)
         texto_completo = ""
-        for idx, page in enumerate(reader.pages):
-            contenido = page.extract_text() or ""
-            contenido = re.sub(r"\s+", " ", contenido).strip()
-            if contenido:
-                texto_completo += f" [Fuente: {os.path.basename(ruta_pdf)}, Pág. {idx + 1}] {contenido}"
-        
+        nombre_archivo = os.path.basename(ruta_doc)
+        if ruta_doc.lower().endswith(".pdf"):
+            reader = PdfReader(ruta_doc)
+            for idx, page in enumerate(reader.pages):
+                contenido = page.extract_text() or ""
+                contenido = re.sub(r"\s+", " ", contenido).strip()
+                if contenido:
+                    texto_completo += f" [Fuente: {nombre_archivo}, Pág. {idx + 1}] {contenido}"
+        else:
+            with open(ruta_doc, "r", encoding="utf-8") as f:
+                contenido = re.sub(r"\s+", " ", f.read()).strip()
+                if contenido:
+                    texto_completo = f" [Fuente: {nombre_archivo}] {contenido}"
+
         for i in range(0, len(texto_completo), tamano_bloque):
             fragmento = texto_completo[i:i + tamano_bloque].strip()
             if len(fragmento) > 200:
                 bloques.append(fragmento)
     except Exception as e:
-        print(f"Error leyendo {ruta_pdf}: {e}")
+        print(f"Error leyendo {ruta_doc}: {e}")
     return bloques
 
 def obtener_contexto_para_pregunta(area: str, max_fragmentos: int = 2) -> tuple[str, list[str]]:
