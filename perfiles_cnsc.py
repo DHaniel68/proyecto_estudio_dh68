@@ -155,8 +155,11 @@ def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
         return (
             PROMPT_MATEMATICAS_GRAFICO_CNSC
             + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
+            + '\nSI EL EJE ES DE GEOMETRÍA O PLANO CARTESIANO: Incluye obligatoriamente dentro de "grafica" la clave "tipo": "poligono" y "vertices": {"A": [x1, y1], "B": [x2, y2], ...} en orden de recorrido del polígono.'
             + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
         )
+
+
     eje_final = eje or (perfil.get("ejes", ["General"])[0])
     normativa_final = perfil.get("normativa", "Normativa MEN / CNSC vigente")
     return (
