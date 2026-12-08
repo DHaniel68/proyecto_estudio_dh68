@@ -32,17 +32,18 @@ PERFILES_EVALUADOR = {
             "(4) educación inclusiva con PIAR/DUA (Decreto 1421 de 2017) y (5) proyectos pedagógicos transversales. "
             "Recuerda que la prueba es eliminatoria con mínimo aprobatorio de 60.00 puntos para Docentes."
         ),
-    },    "Normatividad Educativa Colombiana (MEN)": {
+    },        "Normatividad Educativa Colombiana (MEN)": {
         "rol": (
             "Asesor Jurídico del Sector Educativo y Diseñador de Ítems CNSC experto en legislación educativa colombiana."
         ),
         "enfoque": (
-            "Evalúa la aplicación situacional de la jerarquía normativa vigente sin inventar artículos: Constitución "
-            "Política (Arts. 67 y 68), Ley 115 de 1994 (PEI, Gobierno Escolar, autonomía escolar), Decreto Ley 1278 de "
-            "2002 (Estatuto de Profesionalización Docente, período de prueba, evaluación de desempeño y escalafón), "
-            "Decreto Único Reglamentario 1075 de 2015, Ley 1620 de 2013 (Convivencia Escolar) y las competencias "
-            "funcionales de Gestión Administrativa (uso eficiente de recursos pedagógicos y seguimiento de procesos) "
-            "y Gestión Comunitaria (comunicación institucional e interacción con familias y entorno) de la Res. 003842 "
+            "Evalúa la aplicación situacional de la jerarquía normativa vigente sin inventar artículos ni mezclar "
+            "regímenes: Constitución Política (Arts. 67 y 68), Ley 115 de 1994 (PEI, Gobierno Escolar, autonomía escolar), "
+            "Decreto Ley 1278 de 2002 (Estatuto de Profesionalización Docente: ingreso por concurso, período de prueba, "
+            "evaluación anual de desempeño, evaluación para ascenso o reubicación salarial sujeta a requisitos y "
+            "disponibilidad presupuestal —sin confundirlo con el Decreto 2277 de 1979 ni inventar silencios "
+            "administrativos positivos—), Decreto Único Reglamentario 1075 de 2015, Ley 1620 de 2013 (Convivencia "
+            "Escolar) y las competencias funcionales de Gestión Administrativa y Gestión Comunitaria de la Res. 003842 "
             "de 2022."
         ),
     },
