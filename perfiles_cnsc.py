@@ -157,8 +157,12 @@ def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
             PROMPT_MATEMATICAS_GRAFICO_CNSC
             + f"\nEnfoca especialmente esta pregunta en el eje: {eje or perfil['ejes'][0]}."
         )
-    return PROMPT_GENERAL_CNSC.format(
-        area=area,
-        eje=eje or (perfil.get("ejes", ["General"])[0]),
-        normativa=perfil.get("normativa", "Normativa MEN / CNSC vigente"),
+     eje_final = eje or (perfil.get("ejes", ["General"])[0])
+    normativa_final = perfil.get("normativa", "Normativa MEN / CNSC vigente")
+    return (
+        PROMPT_GENERAL_CNSC
+        .replace("{area}", str(area))
+        .replace("{eje}", str(eje_final))
+        .replace("{normativa}", str(normativa_final))
     )
+    
