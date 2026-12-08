@@ -100,7 +100,7 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
         f"Nivel de complejidad solicitado: {dificultad}.\n"
         f"{bloque_rag}\n"
         "### REGLAS DE CONSTRUCCIÓN DE ÍTEMS (ESTÁNDAR ICFES / CNSC 2026):\n"
-        "1. **Juicio Situacional (Ítem Tipo I):** Construye un caso escolar, pedagógico, administrativo o matemático realista y autocontenido. El aspirante debe poder resolverlo únicamente con la información dada y su dominio profesional.\n"
+        "1. **Juicio Situacional y Rigor Matemático (Ítem Tipo I):** Construye un caso escolar o matemático realista, autocontenido y 100% consistente. Verifica paso a paso tus cálculos antes de escribir la clave: jamás formules preguntas capciosas ni pidas hallar una variable en una ecuación donde sea algebraicamente imposible determinarla de forma directa.\n"        
         "2. **Enunciado limpio:** Redacta una pregunta o instrucción directa en positivo (evita negaciones como 'NO es correcto' o 'EXCEPTO'). No des pistas gramaticales ni uses absolutos ('siempre', 'nunca', 'todos').\n"
         "3. **Cuatro opciones homogéneas (A, B, C, D):** Una única clave indiscutible y tres distractores plausibles construidos a partir de errores conceptuales, procedimentales o de interpretación normativa habituales en aspirantes. Las cuatro opciones deben tener extensión y estructura gramatical similares.\n"
         "4. **Justificación rigurosa:** En la explicación, indica la afirmación/evidencia evaluada, fundamenta con precisión legal, pedagógica o matemática por qué la clave es correcta y explica brevemente el error técnico de cada uno de los tres distractores.\n"
