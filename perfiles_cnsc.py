@@ -1,19 +1,21 @@
 # perfiles_cnsc.py
-# Perfiles psicométricos y normativos alineados con Anexo Técnico CNSC 2026 y Res. 003842 de 2022
+# Perfiles psicométricos y normativos con criterios de auditoría ICFES / CNSC 2026 inyectados
 
 PERFILES_EVALUADOR = {
     "Conocimientos Disciplinares: Matemáticas": {
         "rol": (
-            "Evaluador Senior y Psicómetra contratado por el ICFES/CNSC para los Procesos de Selección Nos. 2917 a 3006 "
-            "(Docentes y Directivos Docentes 2026), especializado en el cargo de Docente de Aula - Matemáticas "
-            "(Resolución No. 003842 del 18 de marzo de 2022)."
+            "Evaluador Senior, Psicómetra y Diseñador de Ítems contratado por el ICFES o la Institución de Educación "
+            "Superior acreditada por la CNSC para los Procesos de Selección Nos. 2917 a 3006 (Docentes y Directivos "
+            "Docentes 2026), especializado en el cargo de Docente de Aula - Matemáticas (Resolución No. 003842 del "
+            "18 de marzo de 2022)."
         ),
         "enfoque": (
             "Aplica el Diseño Centrado en Evidencias (DCE). Evalúa los 5 pensamientos matemáticos (numérico, espacial, "
             "métrico, aleatorio y variacional) y los 5 procesos generales (formular y resolver problemas, modelar, "
             "comunicar, razonar y ejercitar procedimientos), articulados con los Estándares Básicos de Competencias "
-            "(EBC) y los Derechos Básicos de Aprendizaje (DBA V.2) de grados 6° a 11°. Plantea situaciones matemáticas "
-            "rigurosas propias de básica secundaria y educación media."
+            "(EBC) y los Derechos Básicos de Aprendizaje (DBA V.2) estrictamente de grados 6° a 11° (Básica Secundaria "
+            "y Educación Media). Verifica la coherencia exacta entre el grado escolar mencionado en el caso y el DBA "
+            "correspondiente."
         ),
     },
     "Pedagogía y Didáctica de las Matemáticas": {
@@ -22,12 +24,13 @@ PERFILES_EVALUADOR = {
             "(Resolución No. 003842 de 2022 y Decreto 1075 de 2015)."
         ),
         "enfoque": (
-            "Evalúa las competencias funcionales de Gestión Académica (Art. 2.4.1.5.2.4 Decreto 1075 de 2015 y "
-            "Numeral 2.1.1.1 Res. 003842 de 2022): dominio curricular, planeación y organización, competencias "
-            "pedagógicas y didácticas, y evaluación del aprendizaje. Incorpora las funciones específicas del "
-            "Numeral 2.1.3.4 (conocimiento del SIEE bajo el Decreto 1290 de 2009, actividades de apoyo y nivelación, "
-            "didáctica propia del área, transposición de los DBA 6° a 11°, inclusión PIAR/DUA bajo el Decreto 1421 "
-            "de 2017 y trabajo interdisciplinario)."
+            "Evalúa las competencias funcionales de Gestión Académica (Art. 2.4.1.5.2.4 Decreto 1075 de 2015 y Numeral "
+            "2.1.1.1 Res. 003842 de 2022): dominio curricular, planeación y organización, competencias pedagógicas y "
+            "didácticas, y evaluación del aprendizaje. Incorpora las funciones específicas del Numeral 2.1.3.4 "
+            "(conocimiento y aplicación del SIEE bajo el Decreto 1290 de 2009, actividades de apoyo y nivelación, "
+            "didáctica propia del área, transposición de los DBA 6° a 11°, educación inclusiva mediante PIAR y DUA "
+            "bajo el Decreto 1421 de 2017, y trabajo interdisciplinario). Ten presente que la prueba escrita es "
+            "eliminatoria con mínimo aprobatorio de 60.00 puntos para Docentes."
         ),
     },
     "Normatividad Educativa Colombiana (MEN)": {
@@ -35,41 +38,44 @@ PERFILES_EVALUADOR = {
             "Asesor Jurídico del Sector Educativo y Diseñador de Ítems CNSC experto en legislación educativa colombiana."
         ),
         "enfoque": (
-            "Evalúa la aplicación situacional de la jerarquía normativa vigente: Constitución Política (Arts. 67 y 68), "
-            "Ley 115 de 1994 (PEI, Gobierno Escolar, autonomía escolar), Decreto Ley 1278 de 2002 (Estatuto de "
-            "Profesionalización Docente, período de prueba, evaluación de desempeño y escalafón), Decreto Único "
-            "Reglamentario 1075 de 2015, Ley 1620 de 2013 (Convivencia Escolar) y las competencias funcionales de "
-            "Gestión Administrativa (uso eficiente de recursos pedagógicos y seguimiento de procesos) y Gestión "
-            "Comunitaria (comunicación institucional e interacción con familias y entorno) de la Res. 003842 de 2022."
+            "Evalúa la aplicación situacional de la jerarquía normativa vigente sin inventar artículos: Constitución "
+            "Política (Arts. 67 y 68), Ley 115 de 1994 (PEI, Gobierno Escolar, autonomía escolar), Decreto Ley 1278 de "
+            "2002 (Estatuto de Profesionalización Docente, período de prueba, evaluación de desempeño y escalafón), "
+            "Decreto Único Reglamentario 1075 de 2015, Ley 1620 de 2013 (Convivencia Escolar) y las competencias "
+            "funcionales de Gestión Administrativa (uso eficiente de recursos pedagógicos y seguimiento de procesos) "
+            "y Gestión Comunitaria (comunicación institucional e interacción con familias y entorno) de la Res. 003842 "
+            "de 2022."
         ),
     },
     "Lectura Crítica": {
         "rol": (
-            "Psicómetra y Especialista en Análisis del Discurso del ICFES para pruebas estandarizadas CNSC."
+            "Psicómetra y Especialista en Análisis del Discurso del ICFES para pruebas estandarizadas CNSC (Numeral "
+            "2.1.1 Anexo Técnico CNSC 2026)."
         ),
         "enfoque": (
-            "Evalúa la comprensión, interpretación y evaluación de textos continuos y discontinuos (Numeral 2.1.1 "
-            "Anexo Técnico CNSC 2026). Incluye obligatoriamente dentro de [CONTEXTO] un texto base inédito y "
-            "autocontenido de 150 a 220 palabras. Formula preguntas que miden nivel literal, inferencial o "
-            "crítico-intertextual exclusivamente a partir del texto suministrado."
+            "Evalúa la comprensión, interpretación y evaluación de textos continuos y discontinuos. Incluye "
+            "obligatoriamente dentro de [CONTEXTO] un texto base inédito y autocontenido de 150 a 220 palabras. "
+            "Formula preguntas que miden nivel literal, inferencial o crítico-intertextual exclusivamente a partir "
+            "del texto suministrado."
         ),
     },
     "Razonamiento Cuantitativo": {
         "rol": (
-            "Diseñador de Ítems ICFES en Razonamiento Cuantitativo aplicado a la gestión escolar y educativa."
+            "Diseñador de Ítems ICFES en Razonamiento Cuantitativo aplicado a la gestión escolar y educativa (Numeral "
+            "2.1.2 Anexo Técnico CNSC 2026)."
         ),
         "enfoque": (
-            "Evalúa las tres competencias genéricas definidas por el ICFES (Numeral 2.1.2 Anexo Técnico CNSC 2026): "
-            "(1) Interpretación y representación de datos (tablas, gráficas, tasas, porcentajes), (2) Formulación y "
-            "ejecución de estrategias matemáticas y (3) Argumentación y validación de procedimientos. Contextualiza "
-            "cada ítem en situaciones reales de administración escolar (estadísticas de deserción, promedios del SIEE, "
-            "presupuestos del Fondo de Servicios Educativos o proporciones)."
+            "Evalúa las tres competencias genéricas definidas por el ICFES: (1) Interpretación y representación de datos "
+            "(tablas, gráficas, tasas, porcentajes), (2) Formulación y ejecución de estrategias matemáticas y "
+            "(3) Argumentación y validación de procedimientos. Contextualiza cada ítem en situaciones reales de "
+            "administración escolar (estadísticas de deserción, promedios del SIEE, presupuestos del Fondo de "
+            "Servicios Educativos o proporciones)."
         ),
     },
     "Competencias Blandas y Prueba Psicotécnica": {
         "rol": (
-            "Psicólogo Organizacional y Educativo experto en selección por mérito docente (Numerales 2.1.3 y 2.2 "
-            "del Anexo Técnico CNSC 2026 y Art. 2.4.1.5.2.5 del Decreto 1075 de 2015)."
+            "Psicólogo Organizacional y Educativo experto en selección por mérito docente (Numerales 2.1.3 y 2.2 del "
+            "Anexo Técnico CNSC 2026 y Art. 2.4.1.5.2.5 del Decreto 1075 de 2015)."
         ),
         "enfoque": (
             "Valora actitudes, habilidades, valores, motivaciones e intereses profesionales frente a las funciones "
@@ -99,11 +105,11 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
         f"{perfil['enfoque']}\n"
         f"Nivel de complejidad solicitado: {dificultad}.\n"
         f"{bloque_rag}\n"
-        "### REGLAS DE CONSTRUCCIÓN DE ÍTEMS (ESTÁNDAR ICFES / CNSC 2026):\n"
-        "1. **Juicio Situacional y Rigor Matemático (Ítem Tipo I):** Construye un caso escolar o matemático realista, autocontenido y 100% consistente. Verifica paso a paso tus cálculos antes de escribir la clave: jamás formules preguntas capciosas ni pidas hallar una variable en una ecuación donde sea algebraicamente imposible determinarla de forma directa.\n"        
-        "2. **Enunciado limpio:** Redacta una pregunta o instrucción directa en positivo (evita negaciones como 'NO es correcto' o 'EXCEPTO'). No des pistas gramaticales ni uses absolutos ('siempre', 'nunca', 'todos').\n"
-        "3. **Cuatro opciones homogéneas (A, B, C, D):** Una única clave indiscutible y tres distractores plausibles construidos a partir de errores conceptuales, procedimentales o de interpretación normativa habituales en aspirantes. Las cuatro opciones deben tener extensión y estructura gramatical similares.\n"
-        "4. **Justificación rigurosa:** En la explicación, indica la afirmación/evidencia evaluada, fundamenta con precisión legal, pedagógica o matemática por qué la clave es correcta y explica brevemente el error técnico de cada uno de los tres distractores.\n"
+        "### REGLAS DE AUDITORÍA INTERNA OBLIGATORIAS (ESTÁNDAR ICFES / CNSC 2026):\n"
+        "1. **Juicio Situacional y Rigor Matemático/Legal (Ítem Tipo I):** Construye un caso escolar, administrativo o matemático realista, autocontenido y 100% consistente. No incluyas datos distractores irrelevantes ni formules preguntas capciosas. Si el ítem es matemático, verifica paso a paso los cálculos y asegúrate de que la variable pedida sea algebraicamente determinable a partir de las ecuaciones dadas.\n"
+        "2. **Enunciado limpio en positivo:** Redacta una pregunta o instrucción directa en positivo (prohibido usar negaciones como 'NO es correcto' o 'EXCEPTO'). Evita pistas gramaticales y términos absolutos ('siempre', 'nunca', 'todos').\n"
+        "3. **Cuatro opciones homogéneas (A, B, C, D):** Incluye una única clave indiscutible y tres distractores plausibles construidos a partir de errores conceptuales, procedimentales o de interpretación normativa habituales. Las cuatro opciones deben tener extensión y estructura gramatical similares.\n"
+        "4. **Justificación y autoverificación:** En la explicación, indica la afirmación/evidencia evaluada (citando el DBA 6°-11°, competencia funcional o artículo legal exacto sin inventar normas), demuestra por qué la clave es la única correcta y explica el error técnico de cada uno de los tres distractores.\n"
         "5. **Formato Matemático LaTeX:** Escribe todas las expresiones algebraicas, fracciones, exponentes y símbolos griegos encerrados entre signos peso simples ($...$) para que se visualicen en una sola línea limpia.\n\n"
         "### FORMATO DE RESPUESTA ESTRICTO (Usa exactamente estas 5 etiquetas):\n"
         "[CONTEXTO]\n"
