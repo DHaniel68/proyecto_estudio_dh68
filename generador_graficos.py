@@ -102,11 +102,32 @@ def generar_figura_cnsc(datos_grafica: dict):
             )
             ax.axis("equal")
 
-        # 5. DISPERSIÓN
+               # 5. DISPERSIÓN (acepta x/y, categorias/valores, o lista de pares ordenados)
         elif tipo in ("dispersion", "scatter"):
-            x_vals = datos_grafica.get("x", categorias)
-            y_vals = datos_grafica.get("y", valores)
-            ax.scatter(x_vals, y_vals, color="#d62728", s=65, alpha=0.85, edgecolors="black")
+            x_vals = datos_grafica.get("x") or datos_grafica.get("valores_x") or categorias
+            y_vals = datos_grafica.get("y") or datos_grafica.get("valores_y") or valores
+            puntos_extra = datos_grafica.get("puntos_clave") or datos_grafica.get("datos") or datos_grafica.get("pares")
+
+            if (not x_vals or not y_vals) and isinstance(puntos_extra, list):
+                x_vals, y_vals = [], []
+                for p in puntos_extra:
+                    if isinstance(p, (list, tuple)) and len(p) >= 2:
+                        x_vals.append(float(p[0]))
+                        y_vals.append(float(p[1]))
+                    elif isinstance(p, dict):
+                        x_vals.append(float(p.get("x", 0)))
+                        y_vals.append(float(p.get("y", 0)))
+
+            if not x_vals or not y_vals:
+                plt.close(fig)
+                return None
+
+            x_num = [float(v) for v in x_vals]
+            y_num = [float(v) for v in y_vals]
+            ax.scatter(x_num, y_num, color="#d62728", s=75, alpha=0.9, edgecolors="black", zorder=4)
+            for px, py in zip(x_num, y_num):
+                ax.annotate(f"({px:g}, {py:g})", (px, py), textcoords="offset points", xytext=(6, 5), fontsize=8.5, fontweight="bold")
+            ax.margins(0.18)
 
         else:
             plt.close(fig)
