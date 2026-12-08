@@ -187,7 +187,7 @@ with tab_practica:
                         st.session_state.opcion_elegida = None
                         st.rerun()
                 else:
-                                        tipo_recurso = "esta gráfica" if caso.get("grafica") else "este caso"
+                    tipo_recurso = "esta gráfica" if caso.get("grafica") else "este caso"
                     st.info(f"🏆 Completaste el nivel máximo de {tipo_recurso}.")
 
             with col_b2:
