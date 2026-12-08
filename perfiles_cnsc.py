@@ -147,17 +147,17 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta (sin 
   ]
 }
 """
-
-
 def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
     """Devuelve el prompt estructurado adecuado según si el área requiere análisis gráfico."""
     perfil = PERFILES_CONCURSO_DOCENTE.get(area, {})
     if perfil.get("requiere_grafica", False):
+        eje_graf = eje or (perfil.get("ejes", ["General"])[0])
         return (
             PROMPT_MATEMATICAS_GRAFICO_CNSC
-            + f"\nEnfoca especialmente esta pregunta en el eje: {eje or perfil['ejes'][0]}."
+            + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
+            + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
         )
-     eje_final = eje or (perfil.get("ejes", ["General"])[0])
+    eje_final = eje or (perfil.get("ejes", ["General"])[0])
     normativa_final = perfil.get("normativa", "Normativa MEN / CNSC vigente")
     return (
         PROMPT_GENERAL_CNSC
@@ -165,4 +165,3 @@ def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
         .replace("{eje}", str(eje_final))
         .replace("{normativa}", str(normativa_final))
     )
-    
