@@ -50,7 +50,7 @@ def extraer_json_limpio(texto: str) -> dict:
     fin = texto_limpio.rfind("}")
     if inicio != -1 and fin != -1:
         texto_limpio = texto_limpio[inicio : fin + 1]
-    return json.loads(texto_limpio)
+    return json.loads(texto_limpio, strict=False)
 
 def generar_item_ia(modelo, area: str, eje: str) -> dict | None:
     prompt = obtener_prompt_cnsc(area, eje)
