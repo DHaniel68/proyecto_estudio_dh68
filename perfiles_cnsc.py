@@ -119,3 +119,4 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
         "[EXPLICACION]\n"
         "(Justificación detallada de la clave y análisis de cada distractor)"
     )
+        "5. **Formato Matemático LaTeX:** Escribe todas las expresiones algebraicas, fracciones, exponentes y símbolos griegos encerrados entre signos peso simples ($...$) para que se visualicen en una sola línea limpia (ejemplo: $\\Delta V = \\frac{1}{3}\\pi h(2r\\Delta r + (\\Delta r)^2)$).\n\n"
