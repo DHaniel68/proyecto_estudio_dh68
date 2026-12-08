@@ -24,16 +24,15 @@ PERFILES_EVALUADOR = {
             "(Resolución No. 003842 de 2022 y Decreto 1075 de 2015)."
         ),
         "enfoque": (
-            "Evalúa las competencias funcionales de Gestión Académica (Art. 2.4.1.5.2.4 Decreto 1075 de 2015 y Numeral "
-            "2.1.1.1 Res. 003842 de 2022): dominio curricular, planeación y organización, competencias pedagógicas y "
-            "didácticas, y evaluación del aprendizaje. Incorpora las funciones específicas del Numeral 2.1.3.4 "
-            "(conocimiento y aplicación del SIEE bajo el Decreto 1290 de 2009, actividades de apoyo y nivelación, "
-            "didáctica propia del área, transposición de los DBA 6° a 11°, educación inclusiva mediante PIAR y DUA "
-            "bajo el Decreto 1421 de 2017, y trabajo interdisciplinario). Ten presente que la prueba escrita es "
-            "eliminatoria con mínimo aprobatorio de 60.00 puntos para Docentes."
+            "Sitúa todos los casos escolares exclusivamente en Básica Secundaria y Educación Media (grados 6° a 11°, "
+            "prohibido usar preescolar o primaria). Evalúa las competencias funcionales de Gestión Académica "
+            "(Art. 2.4.1.5.2.4 Decreto 1075 de 2015 y Numeral 2.1.1.1 Res. 003842 de 2022) y las funciones específicas "
+            "del Numeral 2.1.3.4, alternando equitativamente entre: (1) evaluación formativa y criterios del SIEE "
+            "(Decreto 1290 de 2009), (2) planes de apoyo y nivelación, (3) transposición didáctica de los DBA 6° a 11°, "
+            "(4) educación inclusiva con PIAR/DUA (Decreto 1421 de 2017) y (5) proyectos pedagógicos transversales. "
+            "Recuerda que la prueba es eliminatoria con mínimo aprobatorio de 60.00 puntos para Docentes."
         ),
-    },
-    "Normatividad Educativa Colombiana (MEN)": {
+    },    "Normatividad Educativa Colombiana (MEN)": {
         "rol": (
             "Asesor Jurídico del Sector Educativo y Diseñador de Ítems CNSC experto en legislación educativa colombiana."
         ),
