@@ -1,6 +1,7 @@
 # perfiles_cnsc.py
 # Perfiles, ejes temáticos y constructores psicométricos (CNSC / ICFES / MEN Colombia)
 
+import random
 PERFILES_CONCURSO_DOCENTE = {
     "Matemáticas (Análisis Gráfico y Resolución de Problemas)": {
         "normativa": "Resolución MEN 003842 de 2022, DBA V.2 (6.° a 11.°) y Diseño Centrado en Evidencias (DCE) ICFES/CNSC.",
@@ -151,13 +152,23 @@ def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
     """Devuelve el prompt estructurado adecuado según si el área requiere análisis gráfico."""
     perfil = PERFILES_CONCURSO_DOCENTE.get(area, {})
     if perfil.get("requiere_grafica", False):
-        eje_graf = eje or (perfil.get("ejes", ["General"])[0])
-        return (
-            PROMPT_MATEMATICAS_GRAFICO_CNSC
-            + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
-            + '\nSI EL EJE ES DE GEOMETRÍA O PLANO CARTESIANO: Incluye obligatoriamente dentro de "grafica" la clave "tipo": "poligono" y "vertices": {"A": [x1, y1], "B": [x2, y2], ...} en orden de recorrido del polígono.'
-            + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
-        )
+            eje_graf = eje or (perfil.get("ejes", ["General"])[0])
+            eje_lower = eje_graf.lower()
+            if "espacial" in eje_lower or "geom" in eje_lower or "métrico" in eje_lower:
+                tipo_forzado = "poligono (plano cartesiano con vértices cerrados)"
+                instruccion_tipo = 'Usa OBLIGATORIAMENTE "tipo": "poligono" y "vertices": {"A": [x1, y1], "B": [x2, y2], ...}. PROHIBIDO usar barras.'
+            elif "variacional" in eje_lower or "algebra" in eje_lower or "func" in eje_lower:
+                tipo_forzado = random.choice(["lineas (función o tendencia continua)", "dispersion (nube de puntos)"])
+                instruccion_tipo = f'Usa OBLIGATORIAMENTE "tipo": "{tipo_forzado.split()[0]}" con "categorias" y "valores" (o "series"). PROHIBIDO usar barras.'
+            else:
+                tipo_forzado = random.choice(["torta (distribución porcentual circular)", "lineas (serie temporal)", "dispersion (correlación de variables)"])
+                instruccion_tipo = f'Usa OBLIGATORIAMENTE "tipo": "{tipo_forzado.split()[0]}". PROHIBIDO usar diagramas de barras en esta pregunta.'
+            return (
+                PROMPT_MATEMATICAS_GRAFICO_CNSC
+                + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
+                + f"\nREPRESENTACIÓN VISUAL OBLIGATORIA: Debes construir el problema alrededor de un diagrama de tipo {tipo_forzado}. {instruccion_tipo}"
+                + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
+            )
 
 
     eje_final = eje or (perfil.get("ejes", ["General"])[0])
