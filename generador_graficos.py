@@ -6,28 +6,59 @@ def generar_figura_cnsc(datos_grafica: dict):
         return None
 
     tipo = str(datos_grafica.get("tipo", "barras")).lower().strip()
-    titulo = datos_grafica.get("titulo", "Análisis de Datos - Prueba CNSC")
-    eje_x = datos_grafica.get("eje_x", "")
-    eje_y = datos_grafica.get("eje_y", "")
+    titulo = datos_grafica.get("titulo", "Análisis Gráfico - Prueba CNSC")
+    eje_x = datos_grafica.get("eje_x", "Eje X")
+    eje_y = datos_grafica.get("eje_y", "Eje Y")
     categorias = datos_grafica.get("categorias", [])
     valores = datos_grafica.get("valores", [])
     series = datos_grafica.get("series", {})
-
-    if not categorias and not valores and not series:
-        return None
+    vertices = datos_grafica.get("vertices", {})
 
     plt.style.use("seaborn-v0_8-whitegrid")
-    fig, ax = plt.subplots(figsize=(7.5, 4.2), dpi=130)
+    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=130)
 
     try:
-        if tipo in ("barras", "bar"):
+        # 1. SOPORTE PARA GEOMETRÍA / PLANO CARTESIANO / POLÍGONOS
+        if vertices and isinstance(vertices, dict):
+            nombres = list(vertices.keys())
+            coords = list(vertices.values())
+            xs = [float(p[0]) for p in coords]
+            ys = [float(p[1]) for p in coords]
+
+            # Cerrar el polígono
+            xs_cerrado = xs + [xs[0]]
+            ys_cerrado = ys + [ys[0]]
+
+            ax.plot(xs_cerrado, ys_cerrado, color="#1f77b4", linewidth=2.2, zorder=3)
+            ax.fill(xs_cerrado, ys_cerrado, color="#1f77b4", alpha=0.12, zorder=2)
+            ax.scatter(xs, ys, color="#d62728", s=65, zorder=4)
+
+            for nombre, (px, py) in zip(nombres, coords):
+                ax.annotate(
+                    f"{nombre}({px:g}, {py:g})",
+                    (px, py),
+                    textcoords="offset points",
+                    xytext=(6, 6),
+                    fontsize=9,
+                    fontweight="bold",
+                    color="#111111",
+                )
+
+            ax.axhline(0, color="black", linewidth=0.9)
+            ax.axvline(0, color="black", linewidth=0.9)
+            ax.set_aspect("equal", adjustable="datalim")
+            ax.margins(0.18)
+
+        # 2. GRÁFICA DE BARRAS
+        elif tipo in ("barras", "bar") and categorias and valores:
             colores = ["#1f77b4", "#2ca02c", "#ff7f0e", "#9467bd", "#d62728"]
             bars = ax.bar(categorias, valores, color=colores[:len(categorias)], edgecolor="black", linewidth=0.7)
             for bar in bars:
                 yval = bar.get_height()
                 ax.text(bar.get_x() + bar.get_width() / 2.0, yval, f"{yval:g}", ha="center", va="bottom", fontsize=9, fontweight="bold")
 
-        elif tipo in ("lineas", "linea", "line"):
+        # 3. GRÁFICA DE LÍNEAS / FUNCIONES
+        elif tipo in ("lineas", "linea", "line") and (valores or series):
             if series and isinstance(series, dict):
                 for nombre_serie, vals in series.items():
                     ax.plot(categorias, vals, marker="o", linewidth=2.2, label=nombre_serie)
@@ -40,7 +71,8 @@ def generar_figura_cnsc(datos_grafica: dict):
                 for i, v in enumerate(valores):
                     ax.annotate(f"{v:g}", (categorias[i], v), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=8)
 
-        elif tipo in ("torta", "circular", "pie"):
+        # 4. GRÁFICA CIRCULAR / TORTA
+        elif tipo in ("torta", "circular", "pie") and categorias and valores:
             ax.pie(
                 valores,
                 labels=categorias,
@@ -51,22 +83,22 @@ def generar_figura_cnsc(datos_grafica: dict):
             )
             ax.axis("equal")
 
+        # 5. DISPERSIÓN
         elif tipo in ("dispersion", "scatter"):
             x_vals = datos_grafica.get("x", categorias)
             y_vals = datos_grafica.get("y", valores)
             ax.scatter(x_vals, y_vals, color="#d62728", s=65, alpha=0.85, edgecolors="black")
 
         else:
-            ax.bar(categorias, valores, color="#1f77b4")
+            plt.close(fig)
+            return None
 
-        ax.set_title(titulo, fontsize=11, fontweight="bold", pad=12)
+        ax.set_title(titulo, fontsize=10.5, fontweight="bold", pad=12, wrap=True)
         if tipo not in ("torta", "circular", "pie"):
             if eje_x:
-                ax.set_xlabel(eje_x, fontsize=9.5, fontweight="bold")
+                ax.set_xlabel(eje_x, fontsize=9, fontweight="bold")
             if eje_y:
-                ax.set_ylabel(eje_y, fontsize=9.5, fontweight="bold")
-            plt.xticks(rotation=15 if len(categorias) > 4 else 0, fontsize=8.5)
-            plt.yticks(fontsize=8.5)
+                ax.set_ylabel(eje_y, fontsize=9, fontweight="bold")
 
         plt.tight_layout()
         return fig
