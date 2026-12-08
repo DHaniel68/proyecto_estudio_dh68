@@ -187,10 +187,13 @@ with tab_practica:
                         st.session_state.opcion_elegida = None
                         st.rerun()
                 else:
-                    st.info("🏆 Completaste el nivel máximo de esta gráfica.")
+                                        tipo_recurso = "esta gráfica" if caso.get("grafica") else "este caso"
+                    st.info(f"🏆 Completaste el nivel máximo de {tipo_recurso}.")
 
             with col_b2:
-                if st.button("🔄 Nueva Pregunta / Otra Gráfica", use_container_width=True):
+                texto_btn = "🔄 Nueva Pregunta / Otra Gráfica" if caso.get("grafica") else "🔄 Nueva Situación Problema"
+                if st.button(texto_btn, use_container_width=True):
+
                     if modelo:
                         with st.spinner("Generando nuevo escenario..."):
                             nuevo_caso = generar_item_ia(modelo, area_sel, eje_sel)
