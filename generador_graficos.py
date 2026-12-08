@@ -12,26 +12,45 @@ def generar_figura_cnsc(datos_grafica: dict):
     categorias = datos_grafica.get("categorias", [])
     valores = datos_grafica.get("valores", [])
     series = datos_grafica.get("series", {})
-    vertices = datos_grafica.get("vertices", {})
+    vertices = datos_grafica.get("vertices") or datos_grafica.get("puntos")
 
     plt.style.use("seaborn-v0_8-whitegrid")
     fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=130)
 
     try:
-        # 1. SOPORTE PARA GEOMETRÍA / PLANO CARTESIANO / POLÍGONOS
-        if vertices and isinstance(vertices, dict):
-            nombres = list(vertices.keys())
-            coords = list(vertices.values())
+        # 1. GEOMETRÍA / PLANO CARTESIANO / POLÍGONOS (acepta dict o lista)
+        if vertices or tipo in ("poligono", "geometria", "cartesiano", "triangulo", "rectangulo"):
+            nombres = []
+            coords = []
+            if isinstance(vertices, dict) and len(vertices) > 0:
+                nombres = list(vertices.keys())
+                coords = list(vertices.values())
+            elif isinstance(vertices, list) and len(vertices) > 0:
+                letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                for i, p in enumerate(vertices):
+                    if isinstance(p, dict):
+                        nombres.append(p.get("nombre", letras[i % 26]))
+                        coords.append([p.get("x", 0), p.get("y", 0)])
+                    elif isinstance(p, (list, tuple)) and len(p) >= 2:
+                        nombres.append(letras[i % 26])
+                        coords.append([p[0], p[1]])
+            elif categorias and valores and len(categorias) == len(valores):
+                letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                nombres = [letras[i % 26] for i in range(len(categorias))]
+                coords = [[float(x), float(y)] for x, y in zip(categorias, valores)]
+
+            if not coords:
+                plt.close(fig)
+                return None
+
             xs = [float(p[0]) for p in coords]
             ys = [float(p[1]) for p in coords]
-
-            # Cerrar el polígono
             xs_cerrado = xs + [xs[0]]
             ys_cerrado = ys + [ys[0]]
 
-            ax.plot(xs_cerrado, ys_cerrado, color="#1f77b4", linewidth=2.2, zorder=3)
-            ax.fill(xs_cerrado, ys_cerrado, color="#1f77b4", alpha=0.12, zorder=2)
-            ax.scatter(xs, ys, color="#d62728", s=65, zorder=4)
+            ax.plot(xs_cerrado, ys_cerrado, color="#1f77b4", linewidth=2.3, zorder=3)
+            ax.fill(xs_cerrado, ys_cerrado, color="#1f77b4", alpha=0.15, zorder=2)
+            ax.scatter(xs, ys, color="#d62728", s=70, zorder=4)
 
             for nombre, (px, py) in zip(nombres, coords):
                 ax.annotate(
@@ -47,7 +66,7 @@ def generar_figura_cnsc(datos_grafica: dict):
             ax.axhline(0, color="black", linewidth=0.9)
             ax.axvline(0, color="black", linewidth=0.9)
             ax.set_aspect("equal", adjustable="datalim")
-            ax.margins(0.18)
+            ax.margins(0.2)
 
         # 2. GRÁFICA DE BARRAS
         elif tipo in ("barras", "bar") and categorias and valores:
