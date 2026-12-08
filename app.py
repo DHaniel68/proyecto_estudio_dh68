@@ -1,157 +1,229 @@
+# app.py
+# Simulador Concurso Docente CNSC / MEN Colombia con Análisis Gráfico,
+# Escalera Progresiva Opcional, Simulacro Cronometrado y Banco de Errores.
+
+import json
 import os
 import re
+import time
 import streamlit as st
-from google import genai
-from dotenv import load_dotenv
-from perfiles_cnsc import PERFILES_EVALUADOR, construir_prompt_cnsc
-from motor_rag import listar_documentos_disponibles, obtener_contexto_para_pregunta
+import google.generativeai as genai
 
-# Cargar clave API desde .env
-load_dotenv()
+from perfiles_cnsc import PERFILES_CONCURSO_DOCENTE, obtener_prompt_cnsc
+from generador_graficos import generar_figura_cnsc
 
-st.set_page_config(page_title="Simulador CNSC 2027 - Matemáticas", page_icon="🎓", layout="centered")
+# ---------------------------------------------------------
+# 1. CONFIGURACIÓN DE PÁGINA Y ESTADO DE SESIÓN
+# ---------------------------------------------------------
+st.set_page_config(
+    page_title="Simulador Docente CNSC - Análisis Gráfico",
+    page_icon="📊",
+    layout="centered",
+)
 
-st.title("🎓 Simulador Concurso Docente CNSC")
-st.caption("Evaluador IA estilo SIMO | Perfil: Docente de Aula - Matemáticas (Res. 3842 de 2022)")
-
-# Verificar API Key
-api_key = os.getenv("GEMINI_API_KEY")
-if not api_key or "PEGA_AQUI" in api_key:
-    st.error("⚠️ No se encontró una GEMINI_API_KEY válida en el archivo .env")
-    st.stop()
-
-client = genai.Client(api_key=api_key)
-
-# Mostrar estado de la base documental en la barra lateral
-docs_cargados = listar_documentos_disponibles()
-with st.sidebar:
-    st.header("📚 Base Documental (RAG)")
-    st.write(f"Documentos PDF activos: **{len(docs_cargados)}**")
-    usar_rag = st.toggle("Basar preguntas en mis PDF", value=True)
-    if docs_cargados:
-        with st.expander("Ver archivos cargados"):
-            for d in docs_cargados[:20]:
-                st.caption(f"📄 {d}")
-            if len(docs_cargados) > 20:
-                st.caption(f"... y {len(docs_cargados) - 20} más.")
-
-# Inicializar estado de sesión
-if "pregunta_actual" not in st.session_state:
-    st.session_state.pregunta_actual = None
-if "respondido" not in st.session_state:
-    st.session_state.respondido = False
-if "aciertos" not in st.session_state:
-    st.session_state.aciertos = 0
-if "total" not in st.session_state:
-    st.session_state.total = 0
-
-# Barra superior con métricas de estudio
-col1, col2, col3 = st.columns(3)
-col1.metric("Preguntas resueltas", st.session_state.total)
-col2.metric("Aciertos", st.session_state.aciertos)
-porcentaje = round((st.session_state.aciertos / st.session_state.total) * 100, 1) if st.session_state.total > 0 else 0.0
-col3.metric("Puntaje simulado", f"{porcentaje} / 100")
-
-st.divider()
-
-# Controles de selección
-area = st.selectbox("1. Selecciona el componente a evaluar:", list(PERFILES_EVALUADOR.keys()))
-dificultad = st.radio("2. Nivel de complejidad:", ["Medio (Aplicación en aula)", "Alto (Juicio situacional complejo)"], horizontal=True)
-
-def limpiar_fugas_internas(bloque: str) -> str:
-    """Elimina cualquier rastro de [VERIFICACION_INTERNA] y asteriscos sueltos."""
-    bloque_limpio = re.split(r"\[VERIFICACION_INTERNA\]", bloque, flags=re.IGNORECASE)[0]
-    return bloque_limpio.strip().strip("*").strip()
-
-def parsear_respuesta_ia(texto: str):
-    """Extrae las secciones estructuradas ocultando por completo [VERIFICACION_INTERNA]."""
-    # Descartar cualquier contenido previo a [CONTEXTO]
-    if "[CONTEXTO]" in texto:
-        texto = texto[texto.index("[CONTEXTO]"):]
-
-    contexto = re.search(r"\[CONTEXTO\](.*?)\[ENUNCIADO\]", texto, re.S)
-    enunciado = re.search(r"\[ENUNCIADO\](.*?)\[OPCIONES\]", texto, re.S)
-    opciones_raw = re.search(r"\[OPCIONES\](.*?)\[CLAVE\]", texto, re.S)
-    clave = re.search(r"\[CLAVE\](.*?)\[EXPLICACION\]", texto, re.S)
-    explicacion = re.search(r"\[EXPLICACION\](.*)", texto, re.S)
-
-    if not (contexto and enunciado and opciones_raw and clave and explicacion):
-        return None
-
-    opciones_lineas = [line.strip() for line in opciones_raw.group(1).strip().split("\n") if line.strip()]
-    
-    return {
-        "contexto": limpiar_fugas_internas(contexto.group(1)),
-        "enunciado": limpiar_fugas_internas(enunciado.group(1)),
-        "opciones": opciones_lineas,
-        "clave": clave.group(1).strip().upper(),
-        "explicacion": explicacion.group(1).strip()
+def inicializar_estado():
+    defaults = {
+        "caso_actual": None,
+        "nivel_idx": 0,
+        "respuesta_enviada": False,
+        "opcion_elegida": None,
+        "banco_errores": [],
+        "estadisticas": {"respondidas": 0, "aciertos": 0},
+        # Estado para Simulacro Cronometrado
+        "sim_activo": False,
+        "sim_preguntas": [],
+        "sim_respuestas": {},
+        "sim_inicio": None,
+        "sim_limite_seg": 0,
+        "sim_finalizado": False,
     }
+    for k, v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
 
-# Botón para generar nueva pregunta
-if st.button("✨ Generar Nueva Pregunta CNSC", type="primary", use_container_width=True):
-    with st.spinner("Consultando normatividad y redactando caso situacional..."):
-        contexto_pdf = ""
-        fuentes_usadas = []
-        if usar_rag and docs_cargados:
-            contexto_pdf, fuentes_usadas = obtener_contexto_para_pregunta(area)
+inicializar_estado()
 
-        prompt = construir_prompt_cnsc(area, dificultad, contexto_normativo=contexto_pdf)
-        try:
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-            )
-            datos = parsear_respuesta_ia(response.text)
-            if datos:
-                datos["fuentes"] = fuentes_usadas
-                st.session_state.pregunta_actual = datos
-                st.session_state.respondido = False
-            else:
-                st.warning("La IA generó la pregunta en formato libre. Intenta generarla de nuevo.")
-                st.markdown(response.text)
-        except Exception as e:
-            st.error(f"Error de conexión con Gemini API: {e}")
+# ---------------------------------------------------------
+# 2. CONEXIÓN CON GEMINI Y PARSEO JSON SEGURO
+# ---------------------------------------------------------
+def configurar_modelo():
+    api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
+    if not api_key:
+        st.sidebar.warning("⚠️ Configura tu `GEMINI_API_KEY` en Secrets o en la barra lateral.")
+        api_key = st.sidebar.text_input("Ingresa tu GEMINI_API_KEY:", type="password")
+    if not api_key:
+        return None
+    genai.configure(api_key=api_key)
+    return genai.GenerativeModel("gemini-2.5-flash")
 
-# Mostrar pregunta interactiva si existe
-if st.session_state.pregunta_actual:
-    q = st.session_state.pregunta_actual
-    
-    if q.get("fuentes"):
-        st.caption(f"🔎 Referencia documental consultada: {', '.join(q['fuentes'])}")
-    
-    st.subheader("📋 Caso / Situación:")
-    st.info(q["contexto"])
-    
-    st.subheader("❓ Enunciado:")
-    st.write(f"**{q['enunciado']}**")
-    
-    seleccion = st.radio(
-        "Selecciona tu respuesta:",
-        q["opciones"],
-        index=None,
-        disabled=st.session_state.respondido
-    )
-    
-    if not st.session_state.respondido:
-        if st.button("✅ Validar mi Respuesta", use_container_width=True):
-            if seleccion is None:
-                st.warning("Por favor selecciona una opción (A, B, C o D) antes de validar.")
-            else:
-                st.session_state.respondido = True
-                st.session_state.total += 1
-                letra_elegida = seleccion.strip()[0].upper()
-                if letra_elegida == q["clave"]:
-                    st.session_state.aciertos += 1
-                st.rerun()
-    
-    # Mostrar resultado y retroalimentación solo después de responder
-    if st.session_state.respondido and seleccion:
-        letra_elegida = seleccion.strip()[0].upper()
-        if letra_elegida == q["clave"]:
-            st.success(f"🎉 ¡CORRECTO! La clave es la **{q['clave']}**.")
+def extraer_json_limpio(texto: str) -> dict:
+    texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto.strip(), flags=re.IGNORECASE)
+    inicio = texto_limpio.find("{")
+    fin = texto_limpio.rfind("}")
+    if inicio != -1 and fin != -1:
+        texto_limpio = texto_limpio[inicio : fin + 1]
+    return json.loads(texto_limpio)
+
+def generar_item_ia(modelo, area: str, eje: str) -> dict | None:
+    prompt = obtener_prompt_cnsc(area, eje)
+    try:
+        respuesta = modelo.generate_content(prompt)
+        data = extraer_json_limpio(respuesta.text)
+        if "niveles" in data and len(data["niveles"]) > 0:
+            return data
+    except Exception as e:
+        st.error(f"Error al interpretar la respuesta de la IA: {e}")
+    return None
+
+def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_usuario: str):
+    enunciado = nivel_obj.get("enunciado", "")
+    ya_guardado = any(e["nivel"]["enunciado"] == enunciado for e in st.session_state.banco_errores)
+    if not ya_guardado:
+        st.session_state.banco_errores.append({
+            "area": item_completo.get("area", ""),
+            "eje_tematico": item_completo.get("eje_tematico", ""),
+            "fuente_normativa": item_completo.get("fuente_normativa", ""),
+            "grafica": item_completo.get("grafica"),
+            "nivel": nivel_obj,
+            "tu_respuesta": opcion_usuario,
+        })
+
+# ---------------------------------------------------------
+# 3. BARRA LATERAL (CONFIGURACIÓN Y MÉTRICAS)
+# ---------------------------------------------------------
+st.title("📊 Simulador Concurso Docente CNSC")
+st.caption("Estándar Psicométrico ICFES / CNSC • Resolución MEN 003842 • DBA V.2")
+
+modelo = configurar_modelo()
+
+with st.sidebar:
+    st.header("⚙️ Configuración de Estudio")
+    area_sel = st.selectbox("Área de Evaluación:", list(PERFILES_CONCURSO_DOCENTE.keys()))
+    ejes_disponibles = PERFILES_CONCURSO_DOCENTE[area_sel]["ejes"]
+    eje_sel = st.selectbox("Eje Temático:", ejes_disponibles)
+
+    st.divider()
+    st.subheader("📈 Tu Progreso en Sesión")
+    resp_tot = st.session_state.estadisticas["respondidas"]
+    aciertos_tot = st.session_state.estadisticas["aciertos"]
+    pct = (aciertos_tot / resp_tot * 100) if resp_tot > 0 else 0.0
+    col_m1, col_m2 = st.columns(2)
+    col_m1.metric("Respondidas", resp_tot)
+    col_m2.metric("Efectividad", f"{pct:.0f}%")
+    st.metric("Errores por Repasar", len(st.session_state.banco_errores))
+
+# ---------------------------------------------------------
+# 4. PESTAÑAS PRINCIPALES (SINCRÓNICAS)
+# ---------------------------------------------------------
+tab_practica, tab_simulacro, tab_errores = st.tabs([
+    "🎯 Práctica Guiada (Escalera Opcional)",
+    "⏱️ Simulacro Cronometrado (10 / 20)",
+    f"🔁 Banco de Errores ({len(st.session_state.banco_errores)})",
+])
+
+# =========================================================
+# PESTAÑA 1: PRÁCTICA GUIADA CON GRÁFICA Y ESCALERA OPCIONAL
+# =========================================================
+with tab_practica:
+    st.info(f"**Referente Normativo:** {PERFILES_CONCURSO_DOCENTE[area_sel]['normativa']}")
+
+    if st.button("🚀 Generar Nueva Situación Problema", type="primary", use_container_width=True):
+        if not modelo:
+            st.warning("Por favor ingresa tu API Key en la barra lateral.")
         else:
-            st.error(f"❌ INCORRECTO. Marcaste **{letra_elegida}**, pero la clave correcta es la **{q['clave']}**.")
-            
-        with st.expander("📖 Ver Justificación Legal/Pedagógica y Análisis de Distractores", expanded=True):
-            st.markdown(q["explicacion"])
+            with st.spinner("Construyendo caso psicométrico y renderizando gráfica..."):
+                nuevo_caso = generar_item_ia(modelo, area_sel, eje_sel)
+                if nuevo_caso:
+                    st.session_state.caso_actual = nuevo_caso
+                    st.session_state.nivel_idx = 0
+                    st.session_state.respuesta_enviada = False
+                    st.session_state.opcion_elegida = None
+                    st.rerun()
+
+    caso = st.session_state.caso_actual
+    if caso:
+        niveles = caso.get("niveles", [])
+        idx = min(st.session_state.nivel_idx, len(niveles) - 1)
+        nivel_actual = niveles[idx]
+
+        st.markdown("---")
+        c_tag1, c_tag2 = st.columns([2, 1])
+        c_tag1.markdown(f"**Eje:** {caso.get('eje_tematico', eje_sel)}")
+        c_tag2.markdown(f"**Peldaño {idx + 1} de {len(niveles)}**")
+        st.caption(f"Nivel: {nivel_actual.get('dificultad', '')} | Competencia: {nivel_actual.get('competencia', '')}")
+
+        # Renderizar gráfica real si existe
+        if caso.get("grafica"):
+            fig = generar_figura_cnsc(caso["grafica"])
+            if fig:
+                st.pyplot(fig, use_container_width=True)
+
+        st.markdown(f"### Pregunta\n{nivel_actual.get('enunciado', '')}")
+
+        opciones = nivel_actual.get("opciones", {})
+        etiquetas_opciones = [f"{k}. {v}" for k, v in opciones.items()]
+
+        seleccion = st.radio(
+            "Selecciona una opción de respuesta:",
+            etiquetas_opciones,
+            index=None,
+            disabled=st.session_state.respuesta_enviada,
+            key=f"radio_practica_{idx}_{hash(nivel_actual.get('enunciado', ''))}",
+        )
+
+        if not st.session_state.respuesta_enviada:
+            if st.button("✅ Verificar Respuesta", use_container_width=True):
+                if not seleccion:
+                    st.warning("Marca una opción (A, B, C o D) antes de verificar.")
+                else:
+                    letra = seleccion.split(".")[0].strip()
+                    st.session_state.opcion_elegida = letra
+                    st.session_state.respuesta_enviada = True
+                    st.session_state.estadisticas["respondidas"] += 1
+                    if letra == nivel_actual.get("correcta"):
+                        st.session_state.estadisticas["aciertos"] += 1
+                    else:
+                        registrar_error_si_no_existe(caso, nivel_actual, letra)
+                    st.rerun()
+        else:
+            correcta = nivel_actual.get("correcta")
+            elegida = st.session_state.opcion_elegida
+            if elegida == correcta:
+                st.success(f"🎉 ¡Correcto! La clave es **{correcta}**.")
+            else:
+                st.error(f"❌ Incorrecto. Marcaste **{elegida}** y la clave correcta es **{correcta}**. (Guardada en tu Banco de Errores).")
+
+            with st.expander("📘 Ver Justificación Psicométrica CNSC / MEN", expanded=True):
+                st.write(nivel_actual.get("justificacion", ""))
+                st.caption(f"Fuente: {caso.get('fuente_normativa', 'Estándar MEN / CNSC')}")
+
+            # DOBLE BOTÓN OPCIONAL: SUBIR DIFICULTAD O CAMBIAR PREGUNTA
+            st.markdown("#### ¿Cómo deseas continuar?")
+            col_b1, col_b2 = st.columns(2)
+            with col_b1:
+                if idx + 1 < len(niveles):
+                    if st.button(
+                        f"⬆️ Subir a Nivel {idx + 2}/{len(niveles)} (Más difícil con esta gráfica)",
+                        type="primary",
+                        use_container_width=True,
+                    ):
+                        st.session_state.nivel_idx += 1
+                        st.session_state.respuesta_enviada = False
+                        st.session_state.opcion_elegida = None
+                        st.rerun()
+                else:
+                    st.info("🏆 Completaste el nivel máximo de esta gráfica.")
+
+            with col_b2:
+                if st.button("🔄 Nueva Pregunta / Otra Gráfica", use_container_width=True):
+                    if modelo:
+                        with st.spinner("Generando nuevo escenario..."):
+                            nuevo_caso = generar_item_ia(modelo, area_sel, eje_sel)
+                            if nuevo_caso:
+                                st.session_state.caso_actual = nuevo_caso
+                                st.session_state.nivel_idx = 0
+                                st.session_state.respuesta_enviada = False
+                                st.session_state.opcion_elegida = None
+                                st.rerun()
+
+# =========================================================
