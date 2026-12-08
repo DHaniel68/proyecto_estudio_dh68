@@ -76,19 +76,28 @@ def generar_figura_cnsc(datos_grafica: dict):
                 yval = bar.get_height()
                 ax.text(bar.get_x() + bar.get_width() / 2.0, yval, f"{yval:g}", ha="center", va="bottom", fontsize=9, fontweight="bold")
 
-        # 3. GRÁFICA DE LÍNEAS / FUNCIONES
-        elif tipo in ("lineas", "linea", "line") and (valores or series):
+               # 3. GRÁFICA DE LÍNEAS / FUNCIONES / SERIES TEMPORALES
+        elif any(p in tipo for p in ("linea", "línea", "line", "temporal", "funcion", "función")):
+            x_cat = categorias or datos_grafica.get("x") or datos_grafica.get("tiempos") or []
+            y_val = valores or datos_grafica.get("y") or []
+
             if series and isinstance(series, dict):
                 for nombre_serie, vals in series.items():
-                    ax.plot(categorias, vals, marker="o", linewidth=2.2, label=nombre_serie)
-                    for i, v in enumerate(vals):
-                        if i < len(categorias):
-                            ax.annotate(f"{v:g}", (categorias[i], v), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=8)
+                    etiquetas_x = x_cat if len(x_cat) == len(vals) else list(range(1, len(vals) + 1))
+                    ax.plot(etiquetas_x, vals, marker="o", linewidth=2.2, label=nombre_serie)
+                    for px, py in zip(etiquetas_x, vals):
+                        ax.annotate(f"{py:g}", (px, py), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=8.5, fontweight="bold")
                 ax.legend(frameon=True)
+            elif y_val:
+                etiquetas_x = x_cat if len(x_cat) == len(y_val) else list(range(1, len(y_val) + 1))
+                ax.plot(etiquetas_x, y_val, marker="o", color="#1f77b4", linewidth=2.3)
+                for px, py in zip(etiquetas_x, y_val):
+                    ax.annotate(f"{py:g}", (px, py), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=8.5, fontweight="bold")
             else:
-                ax.plot(categorias, valores, marker="o", color="#1f77b4", linewidth=2.2)
-                for i, v in enumerate(valores):
-                    ax.annotate(f"{v:g}", (categorias[i], v), textcoords="offset points", xytext=(0, 6), ha="center", fontsize=8)
+                plt.close(fig)
+                return None
+            ax.margins(0.15)
+
 
         # 4. GRÁFICA CIRCULAR / TORTA
         elif tipo in ("torta", "circular", "pie") and categorias and valores:
