@@ -328,7 +328,9 @@ with tab_errores:
                 for k_op, v_op in niv_e["opciones"].items():
                     st.write(f"**{k_op}.** {v_op}")
                 st.warning(f"Tu respuesta anterior: **{err['tu_respuesta']}** | Clave correcta: **{niv_e['correcta']}**")
-                st.info(f"**Justificación:** {niv_e['justificacion']}")
+                justif_err = niv_e.get("justificacion") or niv_e.get("justificación") or niv_e.get("explicacion") or "Revisa el referente normativo citado."
+                st.info(f"**Justificación:** {justif_err}")
+
                 if st.button(f"✅ Marcar Error #{i_err + 1} como Dominado", key=f"del_err_{i_err}"):
                     st.session_state.banco_errores.pop(i_err)
                     st.rerun()
