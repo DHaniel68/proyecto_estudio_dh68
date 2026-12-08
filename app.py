@@ -42,7 +42,7 @@ def configurar_modelo():
     if not api_key:
         return None
     genai.configure(api_key=api_key)
-    return genai.GenerativeModel("gemini-2.5-flash")
+    return genai.GenerativeModel("gemini-3.5-flash-lite")
 
 def extraer_json_limpio(texto: str) -> dict:
     texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto.strip(), flags=re.IGNORECASE)
