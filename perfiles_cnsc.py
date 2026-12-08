@@ -103,7 +103,8 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
         "1. **Juicio Situacional (Ítem Tipo I):** Construye un caso escolar, pedagógico, administrativo o matemático realista y autocontenido. El aspirante debe poder resolverlo únicamente con la información dada y su dominio profesional.\n"
         "2. **Enunciado limpio:** Redacta una pregunta o instrucción directa en positivo (evita negaciones como 'NO es correcto' o 'EXCEPTO'). No des pistas gramaticales ni uses absolutos ('siempre', 'nunca', 'todos').\n"
         "3. **Cuatro opciones homogéneas (A, B, C, D):** Una única clave indiscutible y tres distractores plausibles construidos a partir de errores conceptuales, procedimentales o de interpretación normativa habituales en aspirantes. Las cuatro opciones deben tener extensión y estructura gramatical similares.\n"
-        "4. **Justificación rigurosa:** En la explicación, indica la afirmación/evidencia evaluada, fundamenta con precisión legal, pedagógica o matemática por qué la clave es correcta y explica brevemente el error técnico de cada uno de los tres distractores.\n\n"
+        "4. **Justificación rigurosa:** En la explicación, indica la afirmación/evidencia evaluada, fundamenta con precisión legal, pedagógica o matemática por qué la clave es correcta y explica brevemente el error técnico de cada uno de los tres distractores.\n"
+        "5. **Formato Matemático LaTeX:** Escribe todas las expresiones algebraicas, fracciones, exponentes y símbolos griegos encerrados entre signos peso simples ($...$) para que se visualicen en una sola línea limpia.\n\n"
         "### FORMATO DE RESPUESTA ESTRICTO (Usa exactamente estas 5 etiquetas):\n"
         "[CONTEXTO]\n"
         "(Situación o texto base autocontenido)\n"
@@ -119,4 +120,3 @@ def construir_prompt_cnsc(area: str, dificultad: str, contexto_normativo: str = 
         "[EXPLICACION]\n"
         "(Justificación detallada de la clave y análisis de cada distractor)"
     )
-        "5. **Formato Matemático LaTeX:** Escribe todas las expresiones algebraicas, fracciones, exponentes y símbolos griegos encerrados entre signos peso simples ($...$) para que se visualicen en una sola línea limpia (ejemplo: $\\Delta V = \\frac{1}{3}\\pi h(2r\\Delta r + (\\Delta r)^2)$).\n\n"
