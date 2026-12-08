@@ -1,7 +1,3 @@
-# app.py
-# Simulador Concurso Docente CNSC / MEN Colombia con Análisis Gráfico,
-# Escalera Progresiva Opcional, Simulacro Cronometrado y Banco de Errores.
-
 import json
 import os
 import re
@@ -12,9 +8,6 @@ import google.generativeai as genai
 from perfiles_cnsc import PERFILES_CONCURSO_DOCENTE, obtener_prompt_cnsc
 from generador_graficos import generar_figura_cnsc
 
-# ---------------------------------------------------------
-# 1. CONFIGURACIÓN DE PÁGINA Y ESTADO DE SESIÓN
-# ---------------------------------------------------------
 st.set_page_config(
     page_title="Simulador Docente CNSC - Análisis Gráfico",
     page_icon="📊",
@@ -29,7 +22,6 @@ def inicializar_estado():
         "opcion_elegida": None,
         "banco_errores": [],
         "estadisticas": {"respondidas": 0, "aciertos": 0},
-        # Estado para Simulacro Cronometrado
         "sim_activo": False,
         "sim_preguntas": [],
         "sim_respuestas": {},
@@ -42,10 +34,6 @@ def inicializar_estado():
             st.session_state[k] = v
 
 inicializar_estado()
-
-# ---------------------------------------------------------
-# 2. CONEXIÓN CON GEMINI Y PARSEO JSON SEGURO
-# ---------------------------------------------------------
 def configurar_modelo():
     api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
     if not api_key:
@@ -87,10 +75,6 @@ def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_us
             "nivel": nivel_obj,
             "tu_respuesta": opcion_usuario,
         })
-
-# ---------------------------------------------------------
-# 3. BARRA LATERAL (CONFIGURACIÓN Y MÉTRICAS)
-# ---------------------------------------------------------
 st.title("📊 Simulador Concurso Docente CNSC")
 st.caption("Estándar Psicométrico ICFES / CNSC • Resolución MEN 003842 • DBA V.2")
 
@@ -112,18 +96,12 @@ with st.sidebar:
     col_m2.metric("Efectividad", f"{pct:.0f}%")
     st.metric("Errores por Repasar", len(st.session_state.banco_errores))
 
-# ---------------------------------------------------------
-# 4. PESTAÑAS PRINCIPALES (SINCRÓNICAS)
-# ---------------------------------------------------------
 tab_practica, tab_simulacro, tab_errores = st.tabs([
     "🎯 Práctica Guiada (Escalera Opcional)",
     "⏱️ Simulacro Cronometrado (10 / 20)",
     f"🔁 Banco de Errores ({len(st.session_state.banco_errores)})",
 ])
 
-# =========================================================
-# PESTAÑA 1: PRÁCTICA GUIADA CON GRÁFICA Y ESCALERA OPCIONAL
-# =========================================================
 with tab_practica:
     st.info(f"**Referente Normativo:** {PERFILES_CONCURSO_DOCENTE[area_sel]['normativa']}")
 
@@ -139,7 +117,6 @@ with tab_practica:
                     st.session_state.respuesta_enviada = False
                     st.session_state.opcion_elegida = None
                     st.rerun()
-
     caso = st.session_state.caso_actual
     if caso:
         niveles = caso.get("niveles", [])
@@ -152,7 +129,6 @@ with tab_practica:
         c_tag2.markdown(f"**Peldaño {idx + 1} de {len(niveles)}**")
         st.caption(f"Nivel: {nivel_actual.get('dificultad', '')} | Competencia: {nivel_actual.get('competencia', '')}")
 
-        # Renderizar gráfica real si existe
         if caso.get("grafica"):
             fig = generar_figura_cnsc(caso["grafica"])
             if fig:
@@ -197,7 +173,6 @@ with tab_practica:
                 st.write(nivel_actual.get("justificacion", ""))
                 st.caption(f"Fuente: {caso.get('fuente_normativa', 'Estándar MEN / CNSC')}")
 
-            # DOBLE BOTÓN OPCIONAL: SUBIR DIFICULTAD O CAMBIAR PREGUNTA
             st.markdown("#### ¿Cómo deseas continuar?")
             col_b1, col_b2 = st.columns(2)
             with col_b1:
@@ -225,5 +200,132 @@ with tab_practica:
                                 st.session_state.respuesta_enviada = False
                                 st.session_state.opcion_elegida = None
                                 st.rerun()
+with tab_simulacro:
+    st.subheader("⏱️ Simulacro Oficial Cronometrado (Estilo CNSC / ICFES)")
+    st.write("2,5 minutos por pregunta • Diagnóstico automático por eje • Guardado automático de errores.")
 
-# =========================================================
+    if not st.session_state.sim_activo and not st.session_state.sim_finalizado:
+        num_preg = st.radio("Cantidad de preguntas del simulacro:", [10, 20], horizontal=True)
+        if st.button(f"▶️ Iniciar Simulacro de {num_preg} Preguntas", type="primary", use_container_width=True):
+            if not modelo:
+                st.warning("Configura tu API Key en la barra lateral.")
+            else:
+                preguntas_lote = []
+                barra = st.progress(0, text="Generando cuadernillo de examen...")
+                for i in range(num_preg):
+                    eje_rotativo = ejes_disponibles[i % len(ejes_disponibles)]
+                    item = generar_item_ia(modelo, area_sel, eje_rotativo)
+                    if item:
+                        nivs = item["niveles"]
+                        niv_sel = nivs[min(1, len(nivs) - 1)]
+                        preguntas_lote.append({
+                            "area": item.get("area", area_sel),
+                            "eje_tematico": item.get("eje_tematico", eje_rotativo),
+                            "fuente_normativa": item.get("fuente_normativa", ""),
+                            "grafica": item.get("grafica"),
+                            "nivel": niv_sel,
+                        })
+                    barra.progress((i + 1) / num_preg, text=f"Preparando ítem {i + 1} de {num_preg}...")
+
+                if preguntas_lote:
+                    st.session_state.sim_preguntas = preguntas_lote
+                    st.session_state.sim_respuestas = {}
+                    st.session_state.sim_inicio = time.time()
+                    st.session_state.sim_limite_seg = len(preguntas_lote) * 150
+                    st.session_state.sim_activo = True
+                    st.session_state.sim_finalizado = False
+                    st.rerun()
+
+    elif st.session_state.sim_activo:
+        transcurrido = int(time.time() - st.session_state.sim_inicio)
+        restante = max(0, st.session_state.sim_limite_seg - transcurrido)
+        mins, segs = divmod(restante, 60)
+
+        col_t1, col_t2 = st.columns([2, 1])
+        col_t1.warning(f"⏳ Tiempo restante: **{mins:02d}:{segs:02d}**")
+        if col_t2.button("🔄 Actualizar Reloj"):
+            st.rerun()
+
+        if restante == 0:
+            st.error("⏰ ¡Se agotó el tiempo del simulacro!")
+            st.session_state.sim_activo = False
+            st.session_state.sim_finalizado = True
+            st.rerun()
+
+        for idx_p, preg in enumerate(st.session_state.sim_preguntas):
+            st.markdown(f"--- \n#### Pregunta {idx_p + 1} de {len(st.session_state.sim_preguntas)}")
+            st.caption(f"Eje: {preg['eje_tematico']}")
+            if preg.get("grafica"):
+                fig = generar_figura_cnsc(preg["grafica"])
+                if fig:
+                    st.pyplot(fig, use_container_width=True)
+
+            niv = preg["nivel"]
+            st.write(niv["enunciado"])
+            ops = [f"{k}. {v}" for k, v in niv["opciones"].items()]
+            resp = st.radio(
+                f"Respuesta pregunta {idx_p + 1}:",
+                ops,
+                index=None,
+                key=f"sim_q_{idx_p}",
+            )
+            if resp:
+                st.session_state.sim_respuestas[idx_p] = resp.split(".")[0].strip()
+
+        if st.button("🏁 Finalizar y Calificar Simulacro", type="primary", use_container_width=True):
+            st.session_state.sim_activo = False
+            st.session_state.sim_finalizado = True
+            st.rerun()
+
+    elif st.session_state.sim_finalizado:
+        total = len(st.session_state.sim_preguntas)
+        correctas = 0
+        por_eje = {}
+
+        for idx_p, preg in enumerate(st.session_state.sim_preguntas):
+            eje_p = preg["eje_tematico"]
+            por_eje.setdefault(eje_p, {"ok": 0, "tot": 0})
+            por_eje[eje_p]["tot"] += 1
+
+            niv = preg["nivel"]
+            marcada = st.session_state.sim_respuestas.get(idx_p, "Sin responder")
+            if marcada == niv["correcta"]:
+                correctas += 1
+                por_eje[eje_p]["ok"] += 1
+            else:
+                registrar_error_si_no_existe(preg, niv, marcada)
+
+        puntaje_100 = (correctas / total * 100) if total else 0
+        st.success(f"### 📊 Resultado Final: {correctas}/{total} ({puntaje_100:.1f} puntos sobre 100)")
+
+        st.markdown("#### Diagnóstico por Eje Temático")
+        for eje_k, datos_e in por_eje.items():
+            pct_eje = datos_e["ok"] / datos_e["tot"] * 100
+            st.write(f"- **{eje_k}:** {datos_e['ok']}/{datos_e['tot']} ({pct_eje:.0f}%)")
+
+        if st.button("🆕 Preparar Otro Simulacro", use_container_width=True):
+            st.session_state.sim_finalizado = False
+            st.session_state.sim_preguntas = []
+            st.rerun()
+
+with tab_errores:
+    st.subheader("🔁 Banco de Repaso de Preguntas Falladas")
+    if not st.session_state.banco_errores:
+        st.info("Aún no tienes preguntas falladas en esta sesión. ¡Sigue practicando!")
+    else:
+        st.write("Repasa los ítems que fallaste (con su gráfica incluida) y márcalos como dominados cuando los resuelvas.")
+        for i_err, err in enumerate(list(st.session_state.banco_errores)):
+            niv_e = err["nivel"]
+            with st.expander(f"❌ Error #{i_err + 1} • {err['area']} ({err['eje_tematico']})"):
+                if err.get("grafica"):
+                    fig_e = generar_figura_cnsc(err["grafica"])
+                    if fig_e:
+                        st.pyplot(fig_e, use_container_width=True)
+                st.write(niv_e["enunciado"])
+                for k_op, v_op in niv_e["opciones"].items():
+                    st.write(f"**{k_op}.** {v_op}")
+                st.warning(f"Tu respuesta anterior: **{err['tu_respuesta']}** | Clave correcta: **{niv_e['correcta']}**")
+                st.info(f"**Justificación:** {niv_e['justificacion']}")
+                if st.button(f"✅ Marcar Error #{i_err + 1} como Dominado", key=f"del_err_{i_err}"):
+                    st.session_state.banco_errores.pop(i_err)
+                    st.rerun()
