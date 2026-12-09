@@ -3,8 +3,8 @@ import numpy as np
 
 def _extraer_xy(datos_grafica: dict):
     """Extrae listas X e Y sin importar el nombre de clave que use Gemini."""
-    x_vals = datos_grafica.get("categorias") or datos_grafica.get("x") or datos_grafica.get("valores_x") or datos_grafica.get("periodos") or []
-    y_vals = datos_grafica.get("valores") or datos_grafica.get("y") or datos_grafica.get("valores_y") or []
+    x_vals = datos_grafica.get("categorias") or datos_grafica.get("x") or datos_grafica.get("x_valores") or datos_grafica.get("valores_x") or datos_grafica.get("periodos") or []
+    y_vals = datos_grafica.get("valores") or datos_grafica.get("y") or datos_grafica.get("y_valores") or datos_grafica.get("valores_y") or []
 
     puntos = datos_grafica.get("puntos") or datos_grafica.get("puntos_clave") or datos_grafica.get("datos") or datos_grafica.get("pares")
     if (not x_vals or not y_vals) and isinstance(puntos, list):
