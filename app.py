@@ -14,6 +14,7 @@ st.set_page_config(
     layout="centered",
 )
 
+
 def inicializar_estado():
     defaults = {
         "caso_actual": None,
@@ -33,9 +34,15 @@ def inicializar_estado():
         if k not in st.session_state:
             st.session_state[k] = v
 
+
 inicializar_estado()
+
+
 def configurar_modelo():
-    api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
+    try:
+        api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
+    except Exception:
+        api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
         st.sidebar.warning("⚠️ Configura tu `GEMINI_API_KEY` en Secrets o en la barra lateral.")
         api_key = st.sidebar.text_input("Ingresa tu GEMINI_API_KEY:", type="password")
@@ -44,6 +51,7 @@ def configurar_modelo():
     genai.configure(api_key=api_key)
     return genai.GenerativeModel("gemini-3.5-flash-lite")
 
+
 def extraer_json_limpio(texto: str) -> dict:
     texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto.strip(), flags=re.IGNORECASE)
     inicio = texto_limpio.find("{")
@@ -51,6 +59,7 @@ def extraer_json_limpio(texto: str) -> dict:
     if inicio != -1 and fin != -1:
         texto_limpio = texto_limpio[inicio : fin + 1]
     return json.loads(texto_limpio, strict=False)
+
 
 def generar_item_ia(modelo, area: str, eje: str) -> dict | None:
     prompt = obtener_prompt_cnsc(area, eje)
@@ -62,6 +71,7 @@ def generar_item_ia(modelo, area: str, eje: str) -> dict | None:
     except Exception as e:
         st.error(f"Error al interpretar la respuesta de la IA: {e}")
     return None
+
 
 def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_usuario: str):
     enunciado = nivel_obj.get("enunciado", "")
@@ -75,6 +85,8 @@ def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_us
             "nivel": nivel_obj,
             "tu_respuesta": opcion_usuario,
         })
+
+
 st.title("📊 Simulador Concurso Docente CNSC")
 st.caption("Estándar Psicométrico ICFES / CNSC • Resolución MEN 003842 • DBA V.2")
 
@@ -117,6 +129,7 @@ with tab_practica:
                     st.session_state.respuesta_enviada = False
                     st.session_state.opcion_elegida = None
                     st.rerun()
+
     caso = st.session_state.caso_actual
     if caso:
         niveles = caso.get("niveles", [])
@@ -133,6 +146,9 @@ with tab_practica:
             fig = generar_figura_cnsc(caso["grafica"])
             if fig:
                 st.pyplot(fig, use_container_width=True)
+            else:
+                st.warning("📊 Datos del caso (representación tabular):")
+                st.json(caso["grafica"])
 
         st.markdown(f"### Pregunta\n{nivel_actual.get('enunciado', '')}")
 
@@ -193,7 +209,6 @@ with tab_practica:
             with col_b2:
                 texto_btn = "🔄 Nueva Pregunta / Otra Gráfica" if caso.get("grafica") else "🔄 Nueva Situación Problema"
                 if st.button(texto_btn, use_container_width=True):
-
                     if modelo:
                         with st.spinner("Generando nuevo escenario..."):
                             nuevo_caso = generar_item_ia(modelo, area_sel, eje_sel)
@@ -203,6 +218,7 @@ with tab_practica:
                                 st.session_state.respuesta_enviada = False
                                 st.session_state.opcion_elegida = None
                                 st.rerun()
+
 with tab_simulacro:
     st.subheader("⏱️ Simulacro Oficial Cronometrado (Estilo CNSC / ICFES)")
     st.write("2,5 minutos por pregunta • Diagnóstico automático por eje • Guardado automático de errores.")
