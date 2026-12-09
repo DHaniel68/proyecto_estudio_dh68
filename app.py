@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+import pandas as pd
 import streamlit as st
 import google.generativeai as genai
 
@@ -38,11 +39,26 @@ def inicializar_estado():
 inicializar_estado()
 
 
+def _leer_api_key():
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if api_key:
+        return api_key
+    base = os.path.dirname(os.path.abspath(__file__))
+    rutas = [
+        os.path.join(os.path.expanduser("~"), ".streamlit", "secrets.toml"),
+        os.path.join(base, ".streamlit", "secrets.toml"),
+        os.path.join(os.getcwd(), ".streamlit", "secrets.toml"),
+    ]
+    if any(os.path.exists(r) for r in rutas):
+        try:
+            return st.secrets.get("GEMINI_API_KEY", "")
+        except Exception:
+            return ""
+    return ""
+
+
 def configurar_modelo():
-    try:
-        api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
-    except Exception:
-        api_key = os.environ.get("GEMINI_API_KEY", "")
+    api_key = _leer_api_key()
     if not api_key:
         st.sidebar.warning("⚠️ Configura tu `GEMINI_API_KEY` en Secrets o en la barra lateral.")
         api_key = st.sidebar.text_input("Ingresa tu GEMINI_API_KEY:", type="password")
@@ -50,7 +66,6 @@ def configurar_modelo():
         return None
     genai.configure(api_key=api_key)
     return genai.GenerativeModel("gemini-3.5-flash-lite")
-
 
 def extraer_json_limpio(texto: str) -> dict:
     texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto.strip(), flags=re.IGNORECASE)
@@ -82,9 +97,55 @@ def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_us
             "eje_tematico": item_completo.get("eje_tematico", ""),
             "fuente_normativa": item_completo.get("fuente_normativa", ""),
             "grafica": item_completo.get("grafica"),
+            "tabla": item_completo.get("tabla"),
             "nivel": nivel_obj,
             "tu_respuesta": opcion_usuario,
         })
+
+
+def mostrar_tabla(tabla: dict):
+    """Dibuja una tabla de doble entrada o de frecuencias con st.table."""
+    if not tabla or not isinstance(tabla, dict):
+        return
+    columnas = tabla.get("columnas", [])
+    filas = tabla.get("filas", [])
+    if not columnas or not filas:
+        st.warning("La tabla del caso llegó incompleta.")
+        st.json(tabla)
+        return
+
+    n_cols = len(columnas)
+    filas_ok = []
+    for fila in filas:
+        if not isinstance(fila, (list, tuple)):
+            continue
+        fila = list(fila)[:n_cols]
+        fila += [""] * (n_cols - len(fila))
+        filas_ok.append(fila)
+
+    if not filas_ok:
+        st.warning("La tabla del caso no tiene filas válidas.")
+        st.json(tabla)
+        return
+
+    titulo = tabla.get("titulo")
+    if titulo:
+        st.markdown(f"**{titulo}**")
+    df = pd.DataFrame(filas_ok, columns=[str(c) for c in columnas]).astype(str)
+    st.table(df.set_index(df.columns[0]))
+
+
+def mostrar_recurso_visual(item: dict):
+    """Muestra la gráfica (con respaldo JSON si falla) y/o la tabla de un caso."""
+    if item.get("grafica"):
+        fig = generar_figura_cnsc(item["grafica"])
+        if fig:
+            st.pyplot(fig, use_container_width=True)
+        else:
+            st.warning("📊 Datos del caso (representación tabular):")
+            st.json(item["grafica"])
+    if item.get("tabla"):
+        mostrar_tabla(item["tabla"])
 
 
 st.title("📊 Simulador Concurso Docente CNSC")
@@ -142,13 +203,7 @@ with tab_practica:
         c_tag2.markdown(f"**Peldaño {idx + 1} de {len(niveles)}**")
         st.caption(f"Nivel: {nivel_actual.get('dificultad', '')} | Competencia: {nivel_actual.get('competencia', '')}")
 
-        if caso.get("grafica"):
-            fig = generar_figura_cnsc(caso["grafica"])
-            if fig:
-                st.pyplot(fig, use_container_width=True)
-            else:
-                st.warning("📊 Datos del caso (representación tabular):")
-                st.json(caso["grafica"])
+        mostrar_recurso_visual(caso)
 
         st.markdown(f"### Pregunta\n{nivel_actual.get('enunciado', '')}")
 
@@ -194,7 +249,7 @@ with tab_practica:
             with col_b1:
                 if idx + 1 < len(niveles):
                     if st.button(
-                        f"⬆️ Subir a Nivel {idx + 2}/{len(niveles)} (Más difícil con esta gráfica)",
+                        f"⬆️ Subir a Nivel {idx + 2}/{len(niveles)} (Más difícil con este recurso)",
                         type="primary",
                         use_container_width=True,
                     ):
@@ -203,11 +258,17 @@ with tab_practica:
                         st.session_state.opcion_elegida = None
                         st.rerun()
                 else:
-                    tipo_recurso = "esta gráfica" if caso.get("grafica") else "este caso"
+                    if caso.get("grafica"):
+                        tipo_recurso = "esta gráfica"
+                    elif caso.get("tabla"):
+                        tipo_recurso = "esta tabla"
+                    else:
+                        tipo_recurso = "este caso"
                     st.info(f"🏆 Completaste el nivel máximo de {tipo_recurso}.")
 
             with col_b2:
-                texto_btn = "🔄 Nueva Pregunta / Otra Gráfica" if caso.get("grafica") else "🔄 Nueva Situación Problema"
+                hay_recurso = bool(caso.get("grafica") or caso.get("tabla"))
+                texto_btn = "🔄 Nueva Pregunta / Otro Recurso" if hay_recurso else "🔄 Nueva Situación Problema"
                 if st.button(texto_btn, use_container_width=True):
                     if modelo:
                         with st.spinner("Generando nuevo escenario..."):
@@ -242,6 +303,7 @@ with tab_simulacro:
                             "eje_tematico": item.get("eje_tematico", eje_rotativo),
                             "fuente_normativa": item.get("fuente_normativa", ""),
                             "grafica": item.get("grafica"),
+                            "tabla": item.get("tabla"),
                             "nivel": niv_sel,
                         })
                     barra.progress((i + 1) / num_preg, text=f"Preparando ítem {i + 1} de {num_preg}...")
@@ -274,10 +336,7 @@ with tab_simulacro:
         for idx_p, preg in enumerate(st.session_state.sim_preguntas):
             st.markdown(f"--- \n#### Pregunta {idx_p + 1} de {len(st.session_state.sim_preguntas)}")
             st.caption(f"Eje: {preg['eje_tematico']}")
-            if preg.get("grafica"):
-                fig = generar_figura_cnsc(preg["grafica"])
-                if fig:
-                    st.pyplot(fig, use_container_width=True)
+            mostrar_recurso_visual(preg)
 
             niv = preg["nivel"]
             st.write(niv["enunciado"])
@@ -332,14 +391,11 @@ with tab_errores:
     if not st.session_state.banco_errores:
         st.info("Aún no tienes preguntas falladas en esta sesión. ¡Sigue practicando!")
     else:
-        st.write("Repasa los ítems que fallaste (con su gráfica incluida) y márcalos como dominados cuando los resuelvas.")
+        st.write("Repasa los ítems que fallaste (con su gráfica o tabla incluida) y márcalos como dominados cuando los resuelvas.")
         for i_err, err in enumerate(list(st.session_state.banco_errores)):
             niv_e = err["nivel"]
             with st.expander(f"❌ Error #{i_err + 1} • {err['area']} ({err['eje_tematico']})"):
-                if err.get("grafica"):
-                    fig_e = generar_figura_cnsc(err["grafica"])
-                    if fig_e:
-                        st.pyplot(fig_e, use_container_width=True)
+                mostrar_recurso_visual(err)
                 st.write(niv_e["enunciado"])
                 for k_op, v_op in niv_e["opciones"].items():
                     st.write(f"**{k_op}.** {v_op}")

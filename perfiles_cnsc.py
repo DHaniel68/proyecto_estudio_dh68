@@ -2,6 +2,7 @@
 # Perfiles, ejes temáticos y constructores psicométricos (CNSC / ICFES / MEN Colombia)
 
 import random
+
 PERFILES_CONCURSO_DOCENTE = {
     "Matemáticas (Análisis Gráfico y Resolución de Problemas)": {
         "normativa": "Resolución MEN 003842 de 2022, DBA V.2 (6.° a 11.°) y Diseño Centrado en Evidencias (DCE) ICFES/CNSC.",
@@ -68,20 +69,22 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta (sin 
   "eje_tematico": "Pensamiento Aleatorio | Pensamiento Variacional | Pensamiento Espacial y Métrico",
   "fuente_normativa": "DBA V.2 / Resolución MEN 003842 de 2022 / Marco ICFES-CNSC",
   "grafica": {
-    "tipo": "barras | torta | boxplot | funcion | geometria | linea",
+    "tipo": "barras | torta | linea | dispersion | poligono | histograma | boxplot | figura_plana",
     "titulo": "Título descriptivo de la gráfica",
     "eje_x": "Nombre de la variable independiente con unidades",
     "eje_y": "Nombre de la variable dependiente con unidades",
     "categorias": ["Cat 1", "Cat 2", "Cat 3", "Cat 4"],
-    "valores":,
-    "expresion": "2*x**2 - 4*x + 1",
-    "x_min": -2,
-    "x_max": 4,
-    "puntos_clave": [[1, -1, "Vértice (1,-1)"], [0, 1, "Corte Y (0,1)"]],
+    "valores": [12, 18, 25, 30],
+    "x_valores": [1, 2, 3, 4],
+    "y_valores": [5, 9, 14, 20],
     "vertices": [[0, 0, "A(0,0)"], [4, 0, "B(4,0)"], [0, 3, "C(0,3)"]],
-    "grupos": {"Grupo A":, "Grupo B": [8, 14, 16, 19, 25]},
-    "x_valores":,
-    "y_valores": [5, 9, 14, 20]
+    "limites": [0, 10, 20, 30, 40],
+    "frecuencias": [4, 9, 12, 5],
+    "grupos": {"Grupo A": {"min": 10, "q1": 20, "mediana": 25, "q3": 35, "max": 50}, "Grupo B": {"min": 8, "q1": 14, "mediana": 18, "q3": 24, "max": 30}},
+    "figura": "rectangulo | cuadrado | triangulo | circulo | trapecio | cuadrado_circulo",
+    "medidas": {"base": 8, "altura": 5},
+    "unidad": "cm",
+    "sombrear": "interior | exterior"
   },
   "niveles": [
     {
@@ -115,10 +118,12 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta (sin 
 }
 INSTRUCCIÓN TÉCNICA: Llena únicamente los campos de 'grafica' que correspondan al 'tipo' seleccionado:
 - Si tipo == 'barras' o 'torta': usa 'categorias' y 'valores'.
-- Si tipo == 'boxplot': usa 'grupos'.
-- Si tipo == 'funcion': usa 'expresion' (sintaxis Python/NumPy válida), 'x_min', 'x_max' y 'puntos_clave'.
-- Si tipo == 'geometria': usa 'vertices'.
 - Si tipo == 'linea': usa 'x_valores' y 'y_valores'.
+- Si tipo == 'dispersion': usa 'x_valores' y 'y_valores'.
+- Si tipo == 'poligono': usa 'vertices'.
+- Si tipo == 'histograma': usa 'limites' (una más que las frecuencias) y 'frecuencias'.
+- Si tipo == 'boxplot': usa 'grupos' con 'min', 'q1', 'mediana', 'q3' y 'max' por grupo.
+- Si tipo == 'figura_plana': usa 'figura', 'medidas', 'unidad' y 'sombrear'.
 """
 
 
@@ -148,28 +153,71 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta (sin 
   ]
 }
 """
+
+
 def obtener_prompt_cnsc(area: str, eje: str = "") -> str:
     """Devuelve el prompt estructurado adecuado según si el área requiere análisis gráfico."""
     perfil = PERFILES_CONCURSO_DOCENTE.get(area, {})
     if perfil.get("requiere_grafica", False):
-            eje_graf = eje or (perfil.get("ejes", ["General"])[0])
-            eje_lower = eje_graf.lower()
-            if "espacial" in eje_lower or "geom" in eje_lower or "métrico" in eje_lower:
-                tipo_forzado = "poligono (plano cartesiano con vértices cerrados)"
-                instruccion_tipo = 'Usa OBLIGATORIAMENTE "tipo": "poligono" y "vertices": {"A": [x1, y1], "B": [x2, y2], ...}. PROHIBIDO usar barras.'
-            elif "variacional" in eje_lower or "algebra" in eje_lower or "func" in eje_lower:
-                tipo_forzado = random.choice(["lineas (función o tendencia continua)", "dispersion (nube de puntos)"])
-                instruccion_tipo = f'Usa OBLIGATORIAMENTE "tipo": "{tipo_forzado.split()[0]}" con "categorias" y "valores" (o "series"). PROHIBIDO usar barras.'
+        eje_graf = eje or (perfil.get("ejes", ["General"])[0])
+        eje_lower = eje_graf.lower()
+        if "espacial" in eje_lower or "geom" in eje_lower or "métrico" in eje_lower:
+            tipo_forzado = random.choice([
+                "poligono (plano cartesiano con vértices cerrados)",
+                "figura_plana (figura plana acotada con región sombreada y medidas, con una incógnita x cuando convenga)",
+            ])
+            if tipo_forzado.startswith("poligono"):
+                instruccion_tipo = 'Usa OBLIGATORIAMENTE "tipo": "poligono" y "vertices": [[x1, y1, "A(x1,y1)"], [x2, y2, "B(x2,y2)"], ...]. PROHIBIDO usar barras.'
             else:
-                tipo_forzado = random.choice(["torta (distribución porcentual circular)", "lineas (serie temporal)", "dispersion (correlación de variables)"])
+                instruccion_tipo = (
+                    'Usa OBLIGATORIAMENTE "tipo": "figura_plana" con "figura" (una de: "rectangulo", "cuadrado", "triangulo", "circulo", "trapecio", "cuadrado_circulo"), '
+                    '"medidas" (rectangulo: base y altura; cuadrado: lado; triangulo: base y altura; circulo: radio; trapecio: base_mayor, base_menor y altura; cuadrado_circulo: lado), '
+                    '"unidad" ("cm" o "m") y "sombrear" ("interior" o "exterior"). '
+                    'Si el problema pide hallar una incógnita, escribe "x" como valor de esa medida y da el área o el perímetro en el enunciado. '
+                    'Usa medidas enteras y, si hay círculos, expresa los resultados en términos de π. PROHIBIDO usar barras.'
+                )
+        elif "variacional" in eje_lower or "algebra" in eje_lower or "func" in eje_lower:
+            tipo_forzado = random.choice(["linea (función o tendencia continua)", "dispersion (nube de puntos)"])
+            instruccion_tipo = f'Usa OBLIGATORIAMENTE "tipo": "{tipo_forzado.split()[0]}" con "x_valores" y "y_valores". PROHIBIDO usar barras.'
+        else:
+            tipo_forzado = random.choice([
+                "tabla_doble (tabla de doble entrada con 3 a 4 columnas y 2 a 4 filas, incluyendo una columna de dato distractor invariante como en pruebas ICFES/CNSC)",
+                "tabla_frecuencia (tabla de frecuencias con datos agrupados o categorías donde falta completar una frecuencia absoluta, relativa o porcentual)",
+                "histograma (datos agrupados en intervalos de igual ancho)",
+                "boxplot (diagrama de caja y bigotes con cuartiles Q1, Q2 y Q3)",
+                "torta (distribución porcentual circular)",
+                "linea (serie temporal)",
+                "dispersion (correlación de variables)",
+            ])
+            if tipo_forzado.startswith("tabla"):
+                instruccion_tipo = (
+                    'Usa OBLIGATORIAMENTE "grafica": null y añade en la raíz del JSON la clave '
+                    '"tabla": {"titulo": "...", "columnas": ["Col1", "Col2", "Col3"], "filas": [["Fila1", 10, 20], ["Fila2", 30, 40]]}. '
+                    'Cada fila debe tener exactamente tantos elementos como columnas. '
+                    'Diseña distractores basados en promedios simples o sumas directas de porcentajes.'
+                )
+            elif tipo_forzado.startswith("histograma"):
+                instruccion_tipo = (
+                    'Usa OBLIGATORIAMENTE "tipo": "histograma" con "limites" (extremos de clase, siempre una cantidad más que las frecuencias, por ejemplo [0, 10, 20, 30, 40]) '
+                    'y "frecuencias" (por ejemplo [4, 9, 12, 5]). Todas las clases deben tener el mismo ancho. '
+                    'En "eje_x" escribe la variable con sus unidades y en "eje_y" escribe "Frecuencia". '
+                    'Diseña distractores basados en confundir frecuencia con límite de clase o en leer una sola barra.'
+                )
+            elif tipo_forzado.startswith("boxplot"):
+                instruccion_tipo = (
+                    'Usa OBLIGATORIAMENTE "tipo": "boxplot" y "grupos": {"Grupo A": {"min": 10, "q1": 20, "mediana": 25, "q3": 35, "max": 50}, "Grupo B": {...}} '
+                    'con 2 o 3 grupos y valores coherentes (min <= q1 <= mediana <= q3 <= max). '
+                    'NO escribas los cuartiles en el enunciado: el aspirante debe leerlos en la gráfica. '
+                    'Diseña distractores basados en confundir la mediana con el promedio o el rango con el rango intercuartílico.'
+                )
+            else:
                 instruccion_tipo = f'Usa OBLIGATORIAMENTE "tipo": "{tipo_forzado.split()[0]}". PROHIBIDO usar diagramas de barras en esta pregunta.'
-            return (
-                PROMPT_MATEMATICAS_GRAFICO_CNSC
-                + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
-                + f"\nREPRESENTACIÓN VISUAL OBLIGATORIA: Debes construir el problema alrededor de un diagrama de tipo {tipo_forzado}. {instruccion_tipo}"
-                + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
-            )
-
+        return (
+            PROMPT_MATEMATICAS_GRAFICO_CNSC
+            + f"\nEnfoca especialmente esta pregunta en el eje: {eje_graf}."
+            + f"\nREPRESENTACIÓN VISUAL OBLIGATORIA: Debes construir el problema alrededor de un recurso de tipo {tipo_forzado}. {instruccion_tipo}"
+            + "\nREGLA MATEMÁTICA ESTRICTA: Usa únicamente números exactos o ternas pitagóricas enteras (3-4-5, 6-8-10, 5-12-13). Verifica desigualdades estrictas (> vs >=) antes de fijar la clave correcta y nunca escribas dudas ni autocorrecciones en la justificación."
+        )
 
     eje_final = eje or (perfil.get("ejes", ["General"])[0])
     normativa_final = perfil.get("normativa", "Normativa MEN / CNSC vigente")
