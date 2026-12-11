@@ -67,26 +67,49 @@ def configurar_modelo():
     genai.configure(api_key=api_key)
     return genai.GenerativeModel("gemini-3.5-flash-lite")
 
+def reparar_json(texto: str) -> str:
+    """Quita comas sobrantes antes de } o ] (error frecuente de Gemini)."""
+    return re.sub(r",\s*([}\]])", r"\1", texto)
+
+
 def extraer_json_limpio(texto: str) -> dict:
     texto_limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto.strip(), flags=re.IGNORECASE)
     inicio = texto_limpio.find("{")
     fin = texto_limpio.rfind("}")
     if inicio != -1 and fin != -1:
         texto_limpio = texto_limpio[inicio : fin + 1]
-    return json.loads(texto_limpio, strict=False)
-
-
-def generar_item_ia(modelo, area: str, eje: str) -> dict | None:
-    prompt = obtener_prompt_cnsc(area, eje)
     try:
-        respuesta = modelo.generate_content(prompt)
-        data = extraer_json_limpio(respuesta.text)
-        if "niveles" in data and len(data["niveles"]) > 0:
-            return data
-    except Exception as e:
-        st.error(f"Error al interpretar la respuesta de la IA: {e}")
-    return None
+        return json.loads(texto_limpio, strict=False)
+    except json.JSONDecodeError:
+        return json.loads(reparar_json(texto_limpio), strict=False)
 
+
+def generar_item_ia(modelo, area: str, eje: str, intentos: int = 3) -> dict | None:
+    ultimo_error = "sin detalle"
+    usar_json_mode = True
+    for intento in range(1, intentos + 1):
+        prompt = obtener_prompt_cnsc(area, eje)
+        try:
+            if usar_json_mode:
+                respuesta = modelo.generate_content(
+                    prompt,
+                    generation_config={"response_mime_type": "application/json"},
+                )
+            else:
+                respuesta = modelo.generate_content(prompt)
+            data = extraer_json_limpio(respuesta.text)
+            if isinstance(data, dict) and data.get("niveles"):
+                return data
+            ultimo_error = "La respuesta no trae el campo 'niveles'."
+        except json.JSONDecodeError as e:
+            ultimo_error = f"JSON inválido: {e}"
+        except Exception as e:
+            ultimo_error = str(e)
+            usar_json_mode = False
+        if intento < intentos:
+            time.sleep(1.5)
+    st.error(f"No se pudo generar la pregunta tras {intentos} intentos. Último error: {ultimo_error}")
+    return None
 
 def registrar_error_si_no_existe(item_completo: dict, nivel_obj: dict, opcion_usuario: str):
     enunciado = nivel_obj.get("enunciado", "")
